@@ -10,6 +10,7 @@
       <p class="login__texto">Acesso restrito à operação da {{ empresa.nome }}.</p>
 
       <form class="login__form" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <label for="usuario">Usuário</label>
         <input type="text" id="usuario" name="usuario" required autofocus
                autocomplete="username">

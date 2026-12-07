@@ -53,6 +53,7 @@
 
       <form class="upload" method="post" enctype="multipart/form-data"
             action="{{ url_for('admin.importar') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input class="upload__arquivo" type="file" name="planilha"
                accept=".xlsx,.xls,.csv" required>
         <button class="upload__botao" type="submit">Importar</button>
@@ -119,6 +120,7 @@
 
       {% if pedidos %}
         <form method="post" action="{{ url_for('admin.apagar') }}" data-apagar>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="busca" value="{{ busca }}">
 
         <div class="exclusao__barra">

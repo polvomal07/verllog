@@ -67,6 +67,7 @@
     </p>
 
     <form class="bloco" method="post" action="{{ url_for('admin.apagar') }}" data-apagar>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <h2 class="bloco__titulo">Este pedido</h2>
       <p class="bloco__texto">
         O PDF traz o rastreio deste código como o cliente vê no site, com os

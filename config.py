@@ -45,6 +45,14 @@ class Config:
     # ------------------------------------------------------------------
     SECRET_KEY = os.environ.get("SECRET_KEY", "verllog-chave-de-desenvolvimento")
 
+    # Cookie de login: só por HTTPS no servidor (no PC é http), nunca lido
+    # por JavaScript e não enviado em formulários vindos de outros sites.
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = bool(os.environ.get("DATABASE_URL"))
+    # Login no painel vale por 12 horas; depois pede a senha de novo.
+    PERMANENT_SESSION_LIFETIME = 12 * 60 * 60
+
     # ------------------------------------------------------------------
     # Banco de dados
     # ------------------------------------------------------------------
@@ -163,10 +171,13 @@ class Config:
     # indicado. O começo segue o ritmo normal enquanto dá; as etapas que não
     # cabem são encurtadas até essa data, e depois dela o fluxo continua de
     # 2 em 2 dias.
+    # O repositório é público, então os códigos ficam guardados como SHA-256
+    # (sha256 do código em maiúsculas); services/rastreamento.py compara
+    # pelo hash. Assim ninguém tira daqui um código real para consultar.
     ROTAS_ADIANTADAS = {
-        "BR692847103526K": (date(2026, 11, 13), 23),  # Izaura: saiu para entrega
-        "BR415936280748M": (date(2026, 11, 13), 16),  # Teresinha: metade da rota
-        "BR873204695182T": (date(2026, 11, 13), 15),  # Jurema: metade da rota
+        "b26905d3d7b4aaea3216317f4fd7f38a6c5ba748911226fe1a08d204b3f9f4fe": (date(2026, 11, 13), 23),
+        "beb227bcb715f1612ecdc4bcd198701543437ef59cf934ddcbd3bb7f3bba04e4": (date(2026, 11, 13), 16),
+        "81980d16b8f804d9eda18abf4b20c5f87201dc6fc091f47ee3451378cc4fbbff": (date(2026, 11, 13), 15),
     }
 
     # Pedido importado de noite ou de madrugada (horário de Brasília) tem a

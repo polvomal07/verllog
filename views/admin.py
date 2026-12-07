@@ -32,6 +32,7 @@ from services import gerador_codigo
 from services.exportador_pdf import gerar_pdf
 from services.importador import ErroDePlanilha, importar_planilha
 from services.rastreamento import resumo_publico
+from seguranca import destino_seguro, ip_do_visitante, limite_login, senha_confere
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -56,17 +57,33 @@ def login_obrigatorio(funcao):
 @admin_bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        ip = ip_do_visitante()
+
+        if limite_login.bloqueado(ip):
+            flash(
+                "Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.",
+                "erro",
+            )
+            return render_template("admin/login.html"), 429
+
         usuario = request.form.get("usuario", "").strip()
         senha = request.form.get("senha", "")
 
-        if (
-            usuario == current_app.config["ADMIN_USUARIO"]
-            and senha == current_app.config["ADMIN_SENHA"]
-        ):
+        usuario_ok = senha_confere(usuario, current_app.config["ADMIN_USUARIO"])
+        senha_ok = senha_confere(senha, current_app.config["ADMIN_SENHA"])
+
+        if usuario_ok and senha_ok:
+            limite_login.zerar(ip)
+            # Sessão nova a cada login: nada de antes do login segue valendo.
+            session.clear()
+            session.permanent = True
             session["admin_logado"] = True
-            destino = request.args.get("proxima") or url_for("admin.painel")
+            destino = destino_seguro(request.args.get("proxima")) or url_for(
+                "admin.painel"
+            )
             return redirect(destino)
 
+        limite_login.registrar(ip)
         flash("Usuário ou senha incorretos.", "erro")
 
     return render_template("admin/login.html")
@@ -74,7 +91,7 @@ def login():
 
 @admin_bp.route("/logout")
 def logout():
-    session.pop("admin_logado", None)
+    session.clear()
     return redirect(url_for("publico.index"))
 
 
@@ -239,7 +256,7 @@ def importar():
         )
         return redirect(url_for("admin.painel"))
 
-    # Guarda o arquivo com carimbo de data para manter o histórico de envios.
+    # Arquivo temporário, com carimbo de data para não colidir com outro envio.
     carimbo = datetime.now().strftime("%Y%m%d-%H%M%S")
     destino = current_app.config["UPLOAD_FOLDER"] / (carimbo + "_" + nome_seguro)
     arquivo.save(destino)
@@ -249,6 +266,10 @@ def importar():
     except ErroDePlanilha as erro:
         flash(str(erro), "erro")
         return redirect(url_for("admin.painel"))
+    finally:
+        # A planilha traz CPF e endereço completos: depois de lida, não
+        # fica guardada no servidor.
+        destino.unlink(missing_ok=True)
 
     relatorio["arquivo"] = nome_seguro
 

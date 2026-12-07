@@ -360,7 +360,9 @@ def gerar_movimentacoes(
             }
         )
 
-    adiantar = Config.ROTAS_ADIANTADAS.get(codigo_rastreio)
+    adiantar = Config.ROTAS_ADIANTADAS.get(
+        hashlib.sha256(codigo_rastreio.encode()).hexdigest()
+    )
     if adiantar and not modelo_35_dias:
         eventos = _adiantar_rota(eventos, codigo_rastreio, *adiantar)
 
