@@ -123,6 +123,7 @@ def _cabecalhos(resposta):
     if request.path.startswith("/admin"):
         # Página do painel nunca fica guardada em cache de navegador/proxy.
         resposta.headers["Cache-Control"] = "no-store"
+    resposta.headers["X-Debug-IP"] = ip_do_visitante() + " | xff=" + str(request.environ.get("werkzeug.proxy_fix.orig", {}).get("HTTP_X_FORWARDED_FOR")) + " cf=" + str(request.headers.get("CF-Connecting-IP")) + " tci=" + str(request.headers.get("True-Client-IP")) 
     return resposta
 
 
