@@ -85,8 +85,18 @@ limite_rastreio = Limitador(maximo=30, janela_segundos=10 * 60)
 
 
 def ip_do_visitante():
-    # O ProxyFix (app.py) já põe aqui o IP real que o Render repassa.
-    return request.remote_addr or "desconhecido"
+    """
+    IP real de quem acessa. O Render fica atrás da Cloudflare, então o
+    remote_addr é um IP da Cloudflare, compartilhado por muita gente. O IP
+    do visitante vem no CF-Connecting-IP, que a Cloudflare sempre
+    sobrescreve (quem acessa não consegue forjar). No PC, sem Cloudflare,
+    vale o remote_addr.
+    """
+    return (
+        request.headers.get("CF-Connecting-IP")
+        or request.remote_addr
+        or "desconhecido"
+    )
 
 
 def senha_confere(digitada, correta):
@@ -123,7 +133,6 @@ def _cabecalhos(resposta):
     if request.path.startswith("/admin"):
         # Página do painel nunca fica guardada em cache de navegador/proxy.
         resposta.headers["Cache-Control"] = "no-store"
-    resposta.headers["X-Debug-IP"] = ip_do_visitante() + " | xff=" + str(request.environ.get("werkzeug.proxy_fix.orig", {}).get("HTTP_X_FORWARDED_FOR")) + " cf=" + str(request.headers.get("CF-Connecting-IP")) + " tci=" + str(request.headers.get("True-Client-IP")) 
     return resposta
 
 

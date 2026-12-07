@@ -14,7 +14,6 @@ Rodar um comando:
 """
 
 from flask import Flask, render_template
-from werkzeug.middleware.proxy_fix import ProxyFix
 
 from comandos import registrar_comandos
 from config import Config
@@ -26,11 +25,6 @@ def create_app(config_object=Config):
     """Cria e configura a aplicação Flask."""
     app = Flask(__name__)
     app.config.from_object(config_object)
-
-    # O Render atende na frente do gunicorn e repassa o IP real do visitante
-    # no X-Forwarded-For. Sem isso todo acesso pareceria vir do mesmo IP e o
-    # limite de tentativas de login bloquearia todo mundo junto.
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     # Garante que a pasta de uploads exista antes do primeiro envio.
     app.config["UPLOAD_FOLDER"].mkdir(parents=True, exist_ok=True)
