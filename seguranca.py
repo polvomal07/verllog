@@ -79,9 +79,6 @@ class Limitador:
 # Login: 5 senhas erradas em 15 minutos bloqueiam o IP por 15 minutos.
 limite_login = Limitador(maximo=5, janela_segundos=15 * 60)
 
-# Rastreio: 30 códigos inexistentes em 10 minutos bloqueiam o IP. Quem
-# digita o próprio código certo nunca chega perto disso.
-limite_rastreio = Limitador(maximo=30, janela_segundos=10 * 60)
 
 
 def ip_do_visitante():
@@ -127,11 +124,12 @@ def _cabecalhos(resposta):
     resposta.headers.setdefault(
         "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
     )
-    resposta.headers.setdefault("X-Frame-Options", "DENY")
     resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
     resposta.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if request.path.startswith("/admin"):
-        # Página do painel nunca fica guardada em cache de navegador/proxy.
+        # Só o painel: não abre dentro de outro site e não fica em cache.
+        # O site público continua podendo ser embutido por uma loja.
+        resposta.headers["X-Frame-Options"] = "DENY"
         resposta.headers["Cache-Control"] = "no-store"
     return resposta
 

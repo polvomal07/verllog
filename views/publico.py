@@ -21,7 +21,6 @@ from extensions import db
 from models import Pedido
 from services import gerador_codigo
 from services.rastreamento import resumo_publico
-from seguranca import ip_do_visitante, limite_rastreio
 
 publico_bp = Blueprint("publico", __name__)
 
@@ -55,24 +54,12 @@ def rastreamento():
     if not codigo_digitado:
         return render_template("rastrear.html")
 
-    # Quem erra código demais em pouco tempo está chutando códigos para
-    # achar pedidos dos outros. Código certo nunca conta para o limite.
-    ip = ip_do_visitante()
-    if limite_rastreio.bloqueado(ip):
-        return (
-            render_template(
-                "rastreamento.html", encontrado=False, codigo=codigo_digitado
-            ),
-            429,
-        )
-
     codigo = gerador_codigo.normalizar(codigo_digitado)
 
     # Formato errado e código inexistente recebem a MESMA resposta. Dizer
     # "esse código não existe no formato certo" só ajudaria quem quisesse
     # descobrir códigos válidos por tentativa.
     if not gerador_codigo.validar(codigo):
-        limite_rastreio.registrar(ip)
         return (
             render_template(
                 "rastreamento.html", encontrado=False, codigo=codigo_digitado
@@ -83,7 +70,6 @@ def rastreamento():
     pedido = Pedido.query.filter_by(codigo_rastreio=codigo).first()
 
     if pedido is None:
-        limite_rastreio.registrar(ip)
         return (
             render_template(
                 "rastreamento.html", encontrado=False, codigo=codigo_digitado
